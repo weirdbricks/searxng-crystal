@@ -3,3 +3,5 @@
 /bin/
 /.shards/
 *.dwarf
+searxng_crystal
+test_debug.cr
