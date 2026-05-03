@@ -14,8 +14,9 @@ class QwantEngine < Engine
       client.read_timeout = 10.seconds
       client.connect_timeout = 10.seconds
 
+      headers = HTTP::Headers{"User-Agent" => "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"}
       path = "/v3/search/web?q=#{URI.encode_www_form(query)}&count=#{count}"
-      response = client.get(path)
+      response = client.get(path, headers: headers)
 
       if response.status_code == 429
         suspend(1.hour)
