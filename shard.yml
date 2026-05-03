@@ -6,7 +6,7 @@ authors:
 
 targets:
   searxng-crystal:
-    main: src/searxng-crystal.cr
+    main: src/searxng_crystal.cr
 
 dependencies:
   cache:

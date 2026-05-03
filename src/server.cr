@@ -52,7 +52,13 @@ class SearchServer
   private def handle_search(context : HTTP::Server::Context, params : HTTP::Params) : Nil
     query = params["q"]? || ""
     format = params["format"]? || "json"
-    count = (params["count"]? || "5").to_i
+    count_str = params["count"]? || "5"
+    count = count_str.to_i?
+    unless count
+      context.response.status_code = 400
+      context.response.print("Invalid count parameter")
+      return
+    end
 
     if query.empty?
       context.response.status_code = 400
@@ -62,20 +68,15 @@ class SearchServer
 
     count = Math.min(Math.max(count, 1), 10)
 
-    lang = params["language"]? || "en"
-    safesearch = (params["safesearch"]? || "1").to_i
-
-    cache_key = CacheStore.make_key(query, lang, safesearch)
+    cache_key = CacheStore.make_key(query)
 
     json_result = @cache.fetch(cache_key) do
       results = perform_search(query, count)
       SearchResponse.new(results, query).to_json
     end
 
-    response = SearchResponse.from_json(json_result)
-
     context.response.content_type = "application/json"
-    context.response.print(response.to_json)
+    context.response.print(json_result)
   end
 
   private def perform_search(query : String, count : Int32) : Array(SearchResult)

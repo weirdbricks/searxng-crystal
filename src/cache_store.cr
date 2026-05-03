@@ -46,13 +46,7 @@ class CacheStore
     @entry_count.set(0)
   end
 
-  private def cache_key(query : String, lang : String = "en", safesearch : Int32 = 1, pageno : Int32 = 1) : String
-    key_str = "#{query}|#{lang}|#{safesearch}|#{pageno}"
-    Digest::SHA256.hexdigest(key_str)
-  end
-
-  def self.make_key(query : String, lang : String = "en", safesearch : Int32 = 1, pageno : Int32 = 1) : String
-    key_str = "#{query}|#{lang}|#{safesearch}|#{pageno}"
-    Digest::SHA256.hexdigest(key_str)
+  def self.make_key(query : String) : String
+    Digest::SHA256.hexdigest(query)
   end
 end

@@ -1,4 +1,5 @@
 require "http/client"
+require "uri"
 
 class BingEngine < Engine
   def name : String
