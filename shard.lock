@@ -1,0 +1,14 @@
+version: 2.0
+shards:
+  cache:
+    git: https://github.com/crystal-cache/cache.git
+    version: 1.0.0
+
+  lexbor:
+    git: https://github.com/kostya/lexbor.git
+    version: 3.6.3
+
+  toml:
+    git: https://github.com/crystal-community/toml.cr.git
+    version: 0.8.1
+

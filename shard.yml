@@ -1,0 +1,21 @@
+name: searxng-crystal
+version: 0.1.0
+
+authors:
+  - labros <lampros@chaidas.com>
+
+targets:
+  searxng-crystal:
+    main: src/searxng-crystal.cr
+
+dependencies:
+  cache:
+    github: crystal-cache/cache
+  lexbor:
+    github: kostya/lexbor
+  toml:
+    github: crystal-community/toml.cr
+
+crystal: '>= 1.20.1'
+
+license: AGPL-3.0
