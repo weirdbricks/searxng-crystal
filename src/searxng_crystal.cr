@@ -6,7 +6,10 @@ require "./cache_store"
 require "./scheduler"
 require "./engines/base"
 require "./engines/duckduckgo"
+require "./engines/bing"
 require "./engines/qwant"
+require "./engines/google"
+require "./engines/startpage"
 require "./server"
 
 Log.setup_from_env
@@ -22,7 +25,10 @@ def main
 
   engines = [] of Engine
   engines << DuckDuckGoEngine.new if config.engines.enabled.includes?("duckduckgo")
+  engines << BingEngine.new if config.engines.enabled.includes?("bing")
   engines << QwantEngine.new if config.engines.enabled.includes?("qwant")
+  engines << GoogleEngine.new if config.engines.enabled.includes?("google")
+  engines << StartpageEngine.new if config.engines.enabled.includes?("startpage")
 
   if engines.empty?
     Log.error { "No engines configured" }

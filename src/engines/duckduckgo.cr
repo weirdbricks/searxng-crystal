@@ -13,10 +13,6 @@ class DuckDuckGoEngine < Engine
     return nil if suspended?
 
     begin
-      # DuckDuckGo HTML endpoint requires VQD token for bot protection
-      vqd = get_vqd(query)
-      return nil unless vqd
-
       client = HTTP::Client.new("html.duckduckgo.com", tls: true)
       client.read_timeout = 10.seconds
       client.connect_timeout = 10.seconds
@@ -27,16 +23,8 @@ class DuckDuckGoEngine < Engine
         "Accept-Language" => "en-US,en;q=0.9",
       }
 
-      form_data = {
-        "q" => query,
-        "vqd" => vqd,
-        "kp" => "-2",
-        "kl" => "en-us",
-        "p" => "1",
-      }
-
-      body = HTTP::Params.encode(form_data)
-      response = client.post("/html/", body: body, headers: headers)
+      url = "/html/?q=#{URI.encode_www_form(query)}"
+      response = client.get(url, headers: headers)
 
       if response.status_code == 429
         suspend(1.hour)
@@ -50,7 +38,9 @@ class DuckDuckGoEngine < Engine
 
       return nil unless response.status_code == 200
 
-      parse_html_results(response.body, count)
+      results = parse_html_results(response.body, count)
+      Log.debug { "DuckDuckGo: parsed #{results.try(&.size) || 0} results" }
+      results
     rescue ex
       Log.error { "DuckDuckGo search failed: #{ex.message}" }
       nil
@@ -61,11 +51,15 @@ class DuckDuckGoEngine < Engine
     VQD_LOCK.synchronize do
       if cached = VQD_CACHE[query]?
         token, expiry = cached
-        return token if Time.utc < expiry
+        if Time.utc < expiry
+          Log.debug { "DuckDuckGo: using cached VQD token" }
+          return token
+        end
       end
 
+      Log.debug { "DuckDuckGo: fetching fresh VQD token" }
       # Fetch fresh VQD token
-      client = HTTP::Client.new("html.duckduckgo.com", tls: true)
+      client = HTTP::Client.new("duckduckgo.com", tls: true)
       client.read_timeout = 10.seconds
 
       headers = HTTP::Headers{
@@ -73,6 +67,19 @@ class DuckDuckGoEngine < Engine
       }
 
       response = client.get("/?q=#{URI.encode_www_form(query)}", headers: headers)
+      Log.debug { "DuckDuckGo: VQD fetch response: #{response.status_code}" }
+
+      # Handle redirect if needed
+      if response.status_code == 302 || response.status_code == 301
+        if location = response.headers["Location"]?
+          Log.debug { "DuckDuckGo: following redirect to #{location[0..40]}..." }
+          uri = URI.parse(location)
+          client2 = HTTP::Client.new(uri.host || "duckduckgo.com", tls: true)
+          response = client2.get(uri.path + (uri.query ? "?#{uri.query}" : ""), headers: headers)
+          Log.debug { "DuckDuckGo: redirect response: #{response.status_code}" }
+        end
+      end
+
       return nil unless response.status_code == 200
 
       # Extract vqd from response body
@@ -80,10 +87,12 @@ class DuckDuckGoEngine < Engine
         if match = response.body.match(/\"vqd\":\"([a-zA-Z0-9\-_]+)\"/)
           vqd = match[1]
           VQD_CACHE[query] = {vqd, Time.utc + 1.hour}
+          Log.debug { "DuckDuckGo: extracted VQD token: #{vqd[0..10]}..." }
           return vqd
         end
       end
 
+      Log.debug { "DuckDuckGo: no VQD token found in response" }
       nil
     end
   end

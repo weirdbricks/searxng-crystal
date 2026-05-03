@@ -8,4 +8,4 @@ ttl_seconds = 300        # 5 minutes default
 max_entries = 500
 
 [engines]
-enabled = ["duckduckgo", "qwant"]
+enabled = ["bing", "qwant"]
