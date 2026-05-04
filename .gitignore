@@ -6,5 +6,3 @@
 searxng_crystal
 test_debug.cr
 test_engines.cr
-test_marionette.cr
-test_marionette

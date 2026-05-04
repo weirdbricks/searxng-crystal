@@ -11,8 +11,6 @@ require "./engines/startpage"
 require "./engines/brave"
 require "./engines/mojeek"
 require "./engines/yahoo"
-require "./browser_session"
-require "./engines/bing_marionette"
 require "./server"
 
 Log.setup_from_env
@@ -33,8 +31,6 @@ def main
   engines << BraveEngine.new if config.engines.enabled.includes?("brave")
   engines << MojeekEngine.new if config.engines.enabled.includes?("mojeek")
   engines << YahooEngine.new if config.engines.enabled.includes?("yahoo")
-  engines << BingMarionetteEngine.new if config.engines.enabled.includes?("bing_marionette")
-
   if engines.empty?
     Log.error { "No engines configured" }
     exit 1
@@ -42,8 +38,6 @@ def main
 
   Log.info { "Enabled engines: #{engines.map(&.name).join(", ")}" }
   Log.info { "Cache: #{config.cache.enabled ? "enabled (#{config.cache.ttl_seconds}s TTL, max #{config.cache.max_entries} entries)" : "disabled"}" }
-
-  at_exit { BrowserSession.stop }
 
   server = SearchServer.new(config.server, cache, engines)
   server.start

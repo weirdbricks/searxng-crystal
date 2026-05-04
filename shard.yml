@@ -15,8 +15,6 @@ dependencies:
     github: kostya/lexbor
   toml:
     github: crystal-community/toml.cr
-  marionette:
-    github: watzon/marionette
 
 crystal: '>= 1.20.1'
 

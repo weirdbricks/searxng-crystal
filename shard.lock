@@ -8,10 +8,6 @@ shards:
     git: https://github.com/kostya/lexbor.git
     version: 3.6.3
 
-  marionette:
-    git: https://github.com/watzon/marionette.git
-    version: 0.3.0
-
   toml:
     git: https://github.com/crystal-community/toml.cr.git
     version: 0.8.1
