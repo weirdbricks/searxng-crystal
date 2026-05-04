@@ -68,7 +68,7 @@ class SearchServer
 
     count = Math.min(Math.max(count, 1), 10)
 
-    cache_key = CacheStore.make_key(query)
+    cache_key = CacheStore.make_key(query, count)
 
     json_result = @cache.fetch(cache_key) do
       results = perform_search(query, count)
