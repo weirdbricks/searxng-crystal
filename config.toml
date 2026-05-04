@@ -8,7 +8,7 @@ ttl_seconds = 300
 max_entries = 500
 
 [engines]
-# duckduckgo and startpage: direct HTTP + lexbor, reliable
+# duckduckgo, startpage, brave, mojeek: direct HTTP + lexbor, reliable
 # bing: direct HTTP + lexbor, results vary by IP
 # bing_marionette: headless Firefox via Marionette, requires geckodriver
-enabled = ["duckduckgo", "startpage", "bing"]
+enabled = ["duckduckgo", "startpage", "brave", "mojeek"]

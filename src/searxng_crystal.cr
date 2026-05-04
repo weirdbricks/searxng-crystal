@@ -8,6 +8,8 @@ require "./engines/base"
 require "./engines/duckduckgo"
 require "./engines/bing"
 require "./engines/startpage"
+require "./engines/brave"
+require "./engines/mojeek"
 require "./browser_session"
 require "./engines/bing_marionette"
 require "./server"
@@ -27,6 +29,8 @@ def main
   engines << DuckDuckGoEngine.new if config.engines.enabled.includes?("duckduckgo")
   engines << BingEngine.new if config.engines.enabled.includes?("bing")
   engines << StartpageEngine.new if config.engines.enabled.includes?("startpage")
+  engines << BraveEngine.new if config.engines.enabled.includes?("brave")
+  engines << MojeekEngine.new if config.engines.enabled.includes?("mojeek")
   engines << BingMarionetteEngine.new if config.engines.enabled.includes?("bing_marionette")
 
   if engines.empty?
