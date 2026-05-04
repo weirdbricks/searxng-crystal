@@ -11,4 +11,4 @@ max_entries = 500
 # duckduckgo, startpage, brave, mojeek: direct HTTP + lexbor, reliable
 # bing: direct HTTP + lexbor, results vary by IP
 # bing_marionette: headless Firefox via Marionette, requires geckodriver
-enabled = ["duckduckgo", "startpage", "brave", "mojeek"]
+enabled = ["duckduckgo", "startpage", "brave", "mojeek", "yahoo"]
