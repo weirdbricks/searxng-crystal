@@ -1,4 +1,5 @@
 require "http/client"
+require "uri"
 require "lexbor"
 
 class DuckDuckGoEngine < Engine
@@ -15,13 +16,12 @@ class DuckDuckGoEngine < Engine
       client.connect_timeout = 10.seconds
 
       headers = HTTP::Headers{
-        "User-Agent"    => "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
-        "Referer"       => "https://duckduckgo.com/",
+        "User-Agent"      => "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
+        "Referer"         => "https://duckduckgo.com/",
         "Accept-Language" => "en-US,en;q=0.9",
       }
 
-      url = "/html/?q=#{URI.encode_www_form(query)}"
-      response = client.get(url, headers: headers)
+      response = client.get("/html/?q=#{URI.encode_www_form(query)}", headers: headers)
 
       if response.status_code == 429
         suspend(1.hour)
@@ -35,45 +35,40 @@ class DuckDuckGoEngine < Engine
 
       return nil unless response.status_code == 200
 
-      results = parse_html_results(response.body, count)
-      Log.debug { "DuckDuckGo: parsed #{results.try(&.size) || 0} results" }
-      results
+      parse_results(response.body, count)
     rescue ex
       Log.error { "DuckDuckGo search failed: #{ex.message}" }
       nil
     end
   end
 
-  private def parse_html_results(html : String, count : Int32) : Array(SearchResult)?
+  private def parse_results(html : String, count : Int32) : Array(SearchResult)?
+    doc = Lexbor.new(html)
     results = [] of SearchResult
 
-    begin
-      # Simple regex-based parsing since lexbor CSS selector API is limited
-      # Extract results from: <div class="web-result">...<a class="result__a" href="...">title</a>...<a class="result__snippet">content</a>
+    doc.css("div.web-result").each do |node|
+      break if results.size >= count
 
-      pattern = /<div[^>]*class="web-result"[^>]*>.*?<\/div>/m
-      html.scan(pattern).first(count).each do |match|
-        result_html = match[0]
+      a = node.css("a.result__a").first?
+      next unless a
 
-        # Extract title and URL
-        title_match = result_html.match(/<a[^>]*class="result__a"[^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/m)
-        next unless title_match
+      title = a.inner_text.strip
+      url = decode_url(a.attribute_by("href") || "")
+      next if title.empty? || url.empty?
 
-        url = title_match[1].strip
-        title = title_match[2].strip.gsub(/<[^>]*>/, "")
-        next if url.empty? || title.empty?
-
-        # Extract snippet
-        snippet_match = result_html.match(/<a[^>]*class="result__snippet"[^>]*>(.*?)<\/a>/m)
-        content = snippet_match.try { |m| m[1].strip } || ""
-
-        results << SearchResult.new(title, url, content, name)
-      end
-
-      results.size > 0 ? results : nil
-    rescue ex
-      Log.error { "DuckDuckGo HTML parsing failed: #{ex.message}" }
-      nil
+      snip = node.css("a.result__snippet").first?.try(&.inner_text.strip) || ""
+      results << SearchResult.new(title, url, snip, name)
     end
+
+    results.empty? ? nil : results
+  rescue ex
+    Log.error { "DuckDuckGo parse failed: #{ex.message}" }
+    nil
+  end
+
+  private def decode_url(href : String) : String
+    return href unless href.includes?("uddg=")
+    encoded = href.split("uddg=").last.split("&").first
+    URI.decode_www_form(encoded)
   end
 end

@@ -1,5 +1,6 @@
 require "http/client"
 require "uri"
+require "lexbor"
 
 class BingEngine < Engine
   def name : String
@@ -19,8 +20,7 @@ class BingEngine < Engine
         "Accept-Language" => "en-US,en;q=0.9",
       }
 
-      url = "/search?q=#{URI.encode_www_form(query)}&count=#{count}"
-      response = client.get(url, headers: headers)
+      response = client.get("/search?q=#{URI.encode_www_form(query)}&count=#{count}", headers: headers)
 
       if response.status_code == 429
         suspend(1.hour)
@@ -29,50 +29,41 @@ class BingEngine < Engine
 
       return nil unless response.status_code == 200
 
-      parse_bing_results(response.body, count)
+      parse_results(response.body, count)
     rescue ex
       Log.error { "Bing search failed: #{ex.message}" }
       nil
     end
   end
 
-  private def parse_bing_results(html : String, count : Int32) : Array(SearchResult)?
+  private def parse_results(html : String, count : Int32) : Array(SearchResult)?
+    doc = Lexbor.new(html)
     results = [] of SearchResult
 
-    begin
-      # Extract result containers
-      result_pattern = /<li[^>]*class="b_algo"[^>]*>.*?<\/li>/m
-      result_matches = html.scan(result_pattern)
+    doc.css("li.b_algo").each do |node|
+      break if results.size >= count
 
-      Log.info { "Bing: found #{result_matches.size} result containers" }
+      a = node.css("h2 a").first?
+      next unless a
 
-      result_matches.first(count).each do |match|
-        result_html = match[0]
+      title = a.inner_text.strip
+      next if title.empty?
 
-        # Extract title and URL from <h2><a> tag
-        # Note: titles may contain nested tags like <strong>, so we use .*? to match anything
-        if title_match = result_html.match(/<h2[^>]*>\s*<a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/m)
-          url = title_match[1]
-          title = title_match[2].strip.gsub(/<[^>]*>/, "")
+      # cite holds the display URL; fall back to the actual href
+      url = node.css("cite").first?.try(&.inner_text.strip) || a.attribute_by("href") || ""
+      next if url.empty?
 
-          # Extract snippet from <p class="b_lineclamp2"> or similar pattern
-          snippet = ""
-          if snippet_match = result_html.match(/<p[^>]*class="[^"]*b_lineclamp[^"]*"[^>]*>(.*?)<\/p>/m)
-            snippet = snippet_match[1].strip.gsub(/<[^>]*>/, "").gsub(/\s+/, " ")
-          end
+      snip = (node.css("p.b_lineclamp2").first? ||
+              node.css("p.b_lineclamp3").first? ||
+              node.css("p.b_lineclamp4").first? ||
+              node.css("p").first?).try(&.inner_text.strip) || ""
 
-          next if url.empty? || title.empty?
-
-          Log.debug { "Bing result: #{title[0..50]} -> #{url[0..50]}" }
-          results << SearchResult.new(title, url, snippet, name)
-        end
-      end
-
-      Log.info { "Bing: parsed #{results.size} results" }
-      results.size > 0 ? results : nil
-    rescue ex
-      Log.error { "Bing HTML parsing failed: #{ex.message}" }
-      nil
+      results << SearchResult.new(title, url, snip, name)
     end
+
+    results.empty? ? nil : results
+  rescue ex
+    Log.error { "Bing parse failed: #{ex.message}" }
+    nil
   end
 end

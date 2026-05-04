@@ -4,8 +4,11 @@ port = 8080
 
 [cache]
 enabled = true
-ttl_seconds = 300        # 5 minutes default
+ttl_seconds = 300
 max_entries = 500
 
 [engines]
-enabled = ["bing", "qwant"]
+# duckduckgo and startpage: direct HTTP + lexbor, reliable
+# bing: direct HTTP + lexbor, results vary by IP
+# bing_marionette: headless Firefox via Marionette, requires geckodriver
+enabled = ["duckduckgo", "startpage", "bing"]

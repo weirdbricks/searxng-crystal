@@ -7,9 +7,9 @@ require "./scheduler"
 require "./engines/base"
 require "./engines/duckduckgo"
 require "./engines/bing"
-require "./engines/qwant"
-require "./engines/google"
 require "./engines/startpage"
+require "./browser_session"
+require "./engines/bing_marionette"
 require "./server"
 
 Log.setup_from_env
@@ -26,9 +26,8 @@ def main
   engines = [] of Engine
   engines << DuckDuckGoEngine.new if config.engines.enabled.includes?("duckduckgo")
   engines << BingEngine.new if config.engines.enabled.includes?("bing")
-  engines << QwantEngine.new if config.engines.enabled.includes?("qwant")
-  engines << GoogleEngine.new if config.engines.enabled.includes?("google")
   engines << StartpageEngine.new if config.engines.enabled.includes?("startpage")
+  engines << BingMarionetteEngine.new if config.engines.enabled.includes?("bing_marionette")
 
   if engines.empty?
     Log.error { "No engines configured" }
@@ -37,6 +36,8 @@ def main
 
   Log.info { "Enabled engines: #{engines.map(&.name).join(", ")}" }
   Log.info { "Cache: #{config.cache.enabled ? "enabled (#{config.cache.ttl_seconds}s TTL, max #{config.cache.max_entries} entries)" : "disabled"}" }
+
+  at_exit { BrowserSession.stop }
 
   server = SearchServer.new(config.server, cache, engines)
   server.start
